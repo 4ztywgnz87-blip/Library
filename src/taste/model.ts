@@ -746,13 +746,28 @@ export function predict(t: Taste, c: Candidate, wish: { mood?: Mood; genre?: str
 }
 
 /**
- * A remark she liked about a book with little of it: she enjoyed the low end ("so light", "an easy
- * read"). Only for scales where little of it is a pleasure in itself: praise about humour or tension
- * in a book that scored low on it is still praise for humour or tension ("the funny boldness").
+ * A remark she liked about a book with little of it, where she clearly enjoyed the low end ("such a
+ * light book", "an easy read", "nice that there wasn't much drama"). Little of something isn't good
+ * in itself (too little drama can be exactly what she disliked), so only her own words decide: the
+ * remark has to say it was the lightness, ease or calm she liked. Otherwise praise in a book that
+ * scored low on something ("the funny boldness", "loved the drama") is still praise for having it.
  */
-const LOW_END_OK = new Set<string>(['darkness', 'violence', 'angst', 'complexity', 'slowStart']);
+const LOW_END_WORDS: Partial<Record<string, RegExp>> = {
+  darkness: /\b(light|lighthearted|light-hearted|cos[yi]|coz[yi]|fluffy|feel[- ]?good|wholesome|sweet|luchtig|licht|gezellig)\b/i,
+  violence: /\b(no|not much|little|without) (violence|gore|blood)|\bnot (too )?(violent|gory)\b/i,
+  angst: /\b(no|not (too )?much|little|without|weinig|geen) (drama|angst)\b|\bdrama[- ]free\b/i,
+  complexity: /\b(easy|quick|simple|light|makkelijk|vlot|snel)( to)? read|\b(easy|makkelijk|vlot)\b/i,
+  slowStart: /\b(hooked|from the (start|beginning|first page)|right away|immediately|grabbed|meteen|direct)\b/i,
+};
+/** "too little drama", "not enough tension": wanting more, never enjoying the low end */
+const WANTED_MORE = /\b(too (little|few)|not enough|te weinig|niet genoeg|miss(ed|ing))\b/i;
 const lowEnd = (e: Evidence, k: string) =>
-  e.sign > 0 && !e.wantedMore && (e.level ?? 3) <= 2 && LOW_END_OK.has(k);
+  e.sign > 0 &&
+  !e.wantedMore &&
+  (e.level ?? 3) <= 2 &&
+  !!e.quote &&
+  !WANTED_MORE.test(e.quote) &&
+  !!LOW_END_WORDS[k]?.test(e.quote);
 
 // ---------- the explanation ----------
 

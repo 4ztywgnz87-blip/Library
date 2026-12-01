@@ -319,7 +319,7 @@ const hasReview = (b: Pick<Book, 'rating' | 'review' | 'tags'>) =>
  * Rating, review and tags. Once saved they are shown read-only, and "Edit" unlocks them,
  * so nothing changes by accident.
  */
-/** "3 Nov → 17 Nov 2026 · 15 days": when she read it, from her reading log */
+/** "3 Nov → 17 Nov 2026": when she read it, from her reading log */
 function ReadDates({ book, days }: { book: Book; days: ReturnType<typeof useDays> }) {
   if (notOwned(book) || book.status === 'owned') return null;
   const span = readingSpan(book, days);
@@ -327,17 +327,16 @@ function ReadDates({ book, days }: { book: Book; days: ReturnType<typeof useDays
   const sameYear = !span.end || span.start.getFullYear() === span.end.getFullYear();
   const fmt = (d: Date, year: boolean) =>
     d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) });
-  const len = `${span.length} ${span.length === 1 ? 'day' : 'days'}`;
+  // just the start and the finish: she reads a book from start to end
   const text =
     book.status === 'reading' || !span.end
-      ? `Reading since ${fmt(span.start, false)} · day ${span.length}`
+      ? `Reading since ${fmt(span.start, false)}`
       : book.status === 'dnf'
         ? `${fmt(span.start, !sameYear)} → stopped ${fmt(span.end, true)}`
-        : `${fmt(span.start, !sameYear)} → ${fmt(span.end, true)} · ${len}`;
+        : `${fmt(span.start, !sameYear)} → ${fmt(span.end, true)}`;
   return (
     <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-xs text-cocoa">
       📖 {text}
-      {span.readOn > 1 && <span className="text-mocha">· read on {span.readOn} days</span>}
     </p>
   );
 }
