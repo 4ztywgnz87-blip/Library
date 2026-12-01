@@ -235,6 +235,8 @@ export async function reviewInsight(
     title: string;
     author: string;
     rating?: number;
+    /** she gave up on it: stopped reading and won't go on */
+    dnf?: boolean;
     review: string;
     tags?: string[];
     profile?: BookProfile;
@@ -252,6 +254,9 @@ export async function reviewInsight(
     [
       `Book: "${input.title}" by ${input.author}`,
       `Her rating: ${input.rating !== undefined ? `${input.rating} out of 5` : 'none'}`,
+      input.dnf
+        ? 'She did NOT finish this book: she gave up on it and will not read on. Her review says why she stopped; treat what bothered her as clear dislikes.'
+        : '',
       input.tags?.length ? `Her tags: ${input.tags.join(', ')}` : '',
       `Her review: """${input.review}"""`,
       p

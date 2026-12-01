@@ -40,8 +40,9 @@ const lib: LibraryBook[] = books.map((b) => ({
   id: b.id,
   title: b.title,
   author: b.authors[0] ?? '',
-  status: b.status,
-  rating: b.rating,
+  // a book she gave up on counts as read with a low rating (as in the app)
+  status: (b.status === 'dnf' ? 'read' : b.status) as LibraryBook['status'],
+  rating: b.status === 'dnf' ? (b.rating ?? 1.5) : b.rating,
   series: b.series,
   profile: profiles.get(profileKey(b.title, b.authors[0] ?? '')),
   insight: b.reviewInsight,

@@ -248,6 +248,7 @@ function describeLibrary(books: Book[]) {
     `READ (${by('read').length}):\n${by('read').join('\n') || '-'}`,
     `CURRENTLY READING:\n${by('reading').join('\n') || '-'}`,
     `OWNED BUT NOT READ YET:\n${by('owned').join('\n') || '-'}`,
+    `GAVE UP ON (did not finish, a clear dislike):\n${by('dnf').join('\n') || '-'}`,
     `WISHLIST:\n${by('wishlist').join('\n') || '-'}`,
     `ON HER RADAR (curious about, not on the wishlist yet):\n${by('radar').join('\n') || '-'}`,
   ].join('\n\n');

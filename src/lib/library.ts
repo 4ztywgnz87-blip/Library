@@ -49,6 +49,8 @@ export async function updateBook(id: string, patch: Partial<Book>) {
   if (patch.status && patch.status !== current.status) {
     if (patch.status === 'reading' && !current.startedAt) next.startedAt = Date.now();
     if (patch.status === 'read' && !current.finishedAt) next.finishedAt = Date.now();
+    // a book she gave up on: the day she stopped
+    if (patch.status === 'dnf' && !current.finishedAt) next.finishedAt = Date.now();
   }
   return saveBook(next);
 }
@@ -70,4 +72,4 @@ export function shelfOrder(a: Book, b: Book) {
   return (a.series?.number ?? 0) - (b.series?.number ?? 0) || a.title.localeCompare(b.title);
 }
 
-export const statusOrder: Record<Status, number> = { reading: 0, owned: 1, wishlist: 2, radar: 3, read: 4 };
+export const statusOrder: Record<Status, number> = { reading: 0, owned: 1, wishlist: 2, radar: 3, read: 4, dnf: 5 };

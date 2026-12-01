@@ -538,7 +538,7 @@ export default function Shelf() {
     (books ?? []).map((b) => b.id),
   );
   const byStatus = useMemo(() => {
-    const m: Record<Status, Book[]> = { reading: [], owned: [], read: [], wishlist: [], radar: [] };
+    const m: Record<Status, Book[]> = { reading: [], owned: [], read: [], dnf: [], wishlist: [], radar: [] };
     for (const b of books ?? []) m[b.status].push(b);
     for (const k of Object.keys(m) as Status[]) m[k].sort(shelfOrder);
     return m;

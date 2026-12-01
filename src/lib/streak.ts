@@ -243,3 +243,31 @@ export function yearStreaks(
   const current = thisYear ? streakOf(days, imported, today).current : 0;
   return { longest: Math.max(longest, current), current, thisYear };
 }
+
+/**
+ * When she read a book: from the first day she logged it (or the day she started it) to the day she
+ * finished it, or stopped (DNF). Books from before the reading log have no dates.
+ */
+export function readingSpan(
+  book: Pick<Book, 'id' | 'status' | 'startedAt' | 'finishedAt'>,
+  days: DayLog[] | undefined,
+): { start: Date; end?: Date; length: number; readOn: number } | undefined {
+  const logged = (days ?? [])
+    .filter((d) => d.entries.some((e) => e.bookId === book.id))
+    .map((d) => d.date)
+    .sort();
+  const finishedDay = (days ?? []).find((d) => d.entries.some((e) => e.bookId === book.id && e.finished))?.date;
+  const start = logged.length ? parseDay(logged[0]) : book.startedAt ? new Date(book.startedAt) : undefined;
+  if (!start) return undefined;
+  const done = book.status === 'read' || book.status === 'dnf';
+  let end: Date | undefined;
+  if (done) {
+    if (finishedDay) end = parseDay(finishedDay);
+    else if (book.finishedAt && book.finishedAt >= start.getTime()) end = new Date(book.finishedAt);
+    else if (logged.length) end = parseDay(logged[logged.length - 1]);
+  }
+  const to = end ?? new Date();
+  const day0 = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
+  const day1 = new Date(to.getFullYear(), to.getMonth(), to.getDate()).getTime();
+  return { start, end, length: Math.round((day1 - day0) / 86_400_000) + 1, readOn: logged.length };
+}

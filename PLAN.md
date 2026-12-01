@@ -390,6 +390,17 @@ Limieten in `worker/ai.ts`:
 - **Grootste missers** zijn boeken die ze lager scoorde: The Housemaid Is Watching, ACOTAR, Regretting You, ACOFAS, Flawless. Haar scores liggen bijna allemaal tussen 4 en 5 (gemiddeld 4,3).
 - **Advies aan Kelsey:** ook oudere en minder goede boeken scoren, en bij een minder goed boek één concreet zinnetje schrijven over wat stoorde ("te traag in het midden", "te veel drama").
 - **Volgende stap:** na 15–20 extra beoordeelde boeken, waarvan ± 10 minder goede met een klacht, de test opnieuw doen. Dan bekijken of klachten zwaarder mogen wegen.
+- **Opnieuw getest (december 2026), met 46 beoordeelde boeken:**
+
+  | | gemiddelde fout | binnen ½★ | juiste volgorde |
+  |---|---|---|---|
+  | altijd haar gemiddelde raden | 0,69★ | – | – |
+  | model (na fix "weinig van iets" alleen bij licht/makkelijk/weinig drama) | **0,50★** | 61% | 75% |
+
+  - De fout is hoger dan in november (0,38★), maar haar scores variëren nu meer (ook 1,5★, 3★): ook "gemiddelde raden" steeg van 0,57★ naar 0,69★.
+  - Opnieuw afstellen helpt niet: eerlijke 5-voudige geneste test geeft 0,54★ met de huidige `PARAMS` en 0,56★ met per deel opnieuw afgestelde. `PARAMS` blijft dus ongewijzigd.
+  - Grootste missers: This girl (1,5★, voorspeld 4,2★: vervolg op Slammed, dat ze 4★ gaf), The Idea of You (5★ vs 3,9★), It Starts with Us (3★ vs 4,1★), The Housemaid Is Watching, Flawless, Ugly Love.
+  - DNF-boeken (nieuw) tellen voor het model als gelezen met haar eigen sterren, of 1,5★ zonder sterren; haar "waarom gestopt" wordt als duidelijke afkeer gelezen.
 - **Testbestanden:**
   - `npm run taste-check` voert de test uit; gebruikt geen AI en verandert niets.
   - De scripts in de scratchpad (`loo.ts`, `nested.ts`, `curve.ts`, `neg.ts`) gaan verloren met de sessie. Opnieuw opbouwen kan uit een export van haar records: boeken, `book_profiles` en het profiel.

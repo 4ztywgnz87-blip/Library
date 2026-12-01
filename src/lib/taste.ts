@@ -105,6 +105,7 @@ async function readReview(b: Book, profile?: BookProfile) {
       title: b.title,
       author: b.authors[0] ?? '',
       rating: b.rating,
+      dnf: b.status === 'dnf',
       review: b.review,
       tags: b.tags,
       profile,
@@ -135,7 +136,8 @@ export function useTasteUpkeep() {
       );
       const order = [...worth].sort(
         (a, b) =>
-          Number(b.status === 'read' || b.status === 'reading') - Number(a.status === 'read' || a.status === 'reading'),
+          Number(b.status === 'read' || b.status === 'reading' || b.status === 'dnf') -
+          Number(a.status === 'read' || a.status === 'reading' || a.status === 'dnf'),
       );
       const profiles = await getProfiles(order.slice(0, 48).map(bookToProfile));
       for (const b of order.filter((x) => x.review?.trim() && x.reviewInsight?.hash !== reviewHash(x)).slice(0, 10))
@@ -146,6 +148,17 @@ export function useTasteUpkeep() {
 }
 
 // ---------- her taste, and scores for any book ----------
+
+/**
+ * A book she gave up on (DNF) teaches Snug as a read book with a low rating: her own stars if she
+ * gave any, otherwise 1.5★
+ */
+export const DNF_RATING = 1.5;
+export function asLibraryBook(b: Pick<Book, 'status' | 'rating'>): Pick<LibraryBook, 'status' | 'rating'> {
+  return b.status === 'dnf'
+    ? { status: 'read', rating: b.rating ?? DNF_RATING }
+    : { status: b.status as LibraryBook['status'], rating: b.rating };
+}
 
 /** Her learned taste (recomputed, for free, whenever her ratings, reviews or quiz change) */
 export function useTaste() {
@@ -159,8 +172,7 @@ export function useTaste() {
       id: b.id,
       title: b.title,
       author: b.authors[0] ?? '',
-      status: b.status,
-      rating: b.rating,
+      ...asLibraryBook(b),
       series: b.series,
       profile: byKey.get(profileKey(b.title, b.authors[0] ?? '')),
       insight: b.reviewInsight,

@@ -581,7 +581,7 @@ function AddSheet({ result, existingId, onClose }: { result: SearchResult; exist
                 <button
                   key={s.id}
                   onClick={() => setStatus(s.id)}
-                  className={`rounded-2xl border px-3 py-3 text-sm transition-all ${s.id === 'radar' ? 'col-span-2' : ''} ${
+                  className={`rounded-2xl border px-3 py-3 text-sm transition-all ${
                     status === s.id
                       ? 'border-wine bg-white font-medium text-wine shadow-[var(--shadow-soft)]'
                       : 'border-sand text-cocoa'

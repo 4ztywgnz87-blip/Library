@@ -21,7 +21,7 @@ import { BookmarkRibbon, LogSheet, PageProgress, PagesEditor } from '../componen
 import { PageConfetti, PartyConfetti } from '../components/PageConfetti';
 import { coverSrc } from '../lib/coverCache';
 import { LendCard } from '../components/Lending';
-import { dayKey, logReading, useDays } from '../lib/streak';
+import { dayKey, logReading, readingSpan, useDays } from '../lib/streak';
 
 const TAG_SUGGESTIONS = [
   'spicy 🌶️',
@@ -94,6 +94,9 @@ export default function BookDetail() {
       setCelebrate((c) => c + 1);
       setTimeout(() => ratingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
     }
+    // gave up on it: straight to a few words on why
+    if (status === 'dnf' && book.status !== 'dnf')
+      setTimeout(() => ratingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
     void set({ status });
   };
 
@@ -133,18 +136,19 @@ export default function BookDetail() {
               {book.series.number ? ` · book ${book.series.number}` : ''}
             </p>
           )}
+          <ReadDates book={book} days={days} />
         </div>
 
         <div className="mt-8 space-y-4">
           {/* Status */}
           <Card>
             <p className="mb-3 text-xs tracking-wide text-mocha uppercase">Status</p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {STATUSES.map((s) => (
                 <button
                   key={s.id}
                   onClick={() => setStatus(s.id)}
-                  className={`rounded-2xl border px-3 py-2.5 text-sm transition-all ${s.id === 'radar' ? 'col-span-2 sm:col-span-1' : ''} ${
+                  className={`rounded-2xl border px-3 py-2.5 text-sm transition-all ${
                     book.status === s.id
                       ? 'border-wine bg-white font-medium text-wine shadow-[var(--shadow-soft)]'
                       : 'border-sand text-cocoa'
@@ -197,7 +201,7 @@ export default function BookDetail() {
           {(book.status === 'owned' || notOwned(book)) && <FitForYou book={book} />}
 
           {/* Rating & review */}
-          {book.status === 'read' && (
+          {(book.status === 'read' || book.status === 'dnf') && (
             <div ref={ratingRef}>
               <RatingCard book={book} />
             </div>
@@ -315,7 +319,32 @@ const hasReview = (b: Pick<Book, 'rating' | 'review' | 'tags'>) =>
  * Rating, review and tags. Once saved they are shown read-only, and "Edit" unlocks them,
  * so nothing changes by accident.
  */
+/** "3 Nov → 17 Nov 2026 · 15 days": when she read it, from her reading log */
+function ReadDates({ book, days }: { book: Book; days: ReturnType<typeof useDays> }) {
+  if (notOwned(book) || book.status === 'owned') return null;
+  const span = readingSpan(book, days);
+  if (!span) return null;
+  const sameYear = !span.end || span.start.getFullYear() === span.end.getFullYear();
+  const fmt = (d: Date, year: boolean) =>
+    d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) });
+  const len = `${span.length} ${span.length === 1 ? 'day' : 'days'}`;
+  const text =
+    book.status === 'reading' || !span.end
+      ? `Reading since ${fmt(span.start, false)} · day ${span.length}`
+      : book.status === 'dnf'
+        ? `${fmt(span.start, !sameYear)} → stopped ${fmt(span.end, true)}`
+        : `${fmt(span.start, !sameYear)} → ${fmt(span.end, true)} · ${len}`;
+  return (
+    <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-xs text-cocoa">
+      📖 {text}
+      {span.readOn > 1 && <span className="text-mocha">· read on {span.readOn} days</span>}
+    </p>
+  );
+}
+
 function RatingCard({ book }: { book: Book }) {
+  // a book she gave up on: a short "why I stopped", stars optional
+  const dnf = book.status === 'dnf';
   // Opens ready to rate, unless there is already a real rating or review to show
   const [editing, setEditing] = useState(!hasReview(book));
   const [rating, setRating] = useState(book.rating);
@@ -379,7 +408,13 @@ function RatingCard({ book }: { book: Book }) {
           </div>
         )}
         <p className="text-xs text-mocha">
-          {finishedYear(book) ? `Finished in ${finishedYear(book)}` : 'Finished a while ago'}
+          {dnf
+            ? finishedYear(book)
+              ? `Stopped reading in ${finishedYear(book)}`
+              : 'Stopped reading a while ago'
+            : finishedYear(book)
+              ? `Finished in ${finishedYear(book)}`
+              : 'Finished a while ago'}
         </p>
       </Card>
     );
@@ -388,16 +423,20 @@ function RatingCard({ book }: { book: Book }) {
   return (
     <Card className="space-y-5">
       <div className="flex flex-col items-center pt-1">
-        <p className="mb-3 font-soft text-lg">How did you like it?</p>
+        <p className="mb-3 font-soft text-lg">{dnf ? 'Stars, if you like (optional)' : 'How did you like it?'}</p>
         <StarsInput value={rating} onChange={setRating} />
       </div>
       <div>
-        <p className="mb-2 text-xs tracking-wide text-mocha uppercase">A few words</p>
+        <p className="mb-2 text-xs tracking-wide text-mocha uppercase">{dnf ? 'Why did you stop?' : 'A few words'}</p>
         <textarea
           value={review}
           onChange={(e) => setReview(e.target.value)}
-          rows={3}
-          placeholder="What did you love? What bugged you? (helps with better tips later)"
+          rows={dnf ? 2 : 3}
+          placeholder={
+            dnf
+              ? 'Too slow? Didn’t click with the characters? A few words is enough.'
+              : 'What did you love? What bugged you? (helps with better tips later)'
+          }
           className="w-full resize-none rounded-2xl border border-sand bg-white/80 p-3 text-[16px] outline-none placeholder:text-mocha focus:border-oat"
         />
       </div>
@@ -415,7 +454,7 @@ function RatingCard({ book }: { book: Book }) {
         </div>
       </div>
       <div>
-        <p className="mb-2 text-xs tracking-wide text-mocha uppercase">Finished in</p>
+        <p className="mb-2 text-xs tracking-wide text-mocha uppercase">{dnf ? 'Stopped in' : 'Finished in'}</p>
         <div className="flex flex-wrap gap-2">
           {[now, now - 1, now - 2].map((y) => (
             <Chip key={y} active={year === y} onClick={() => setYear(y)}>

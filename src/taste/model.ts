@@ -618,7 +618,7 @@ export function predict(t: Taste, c: Candidate, wish: { mood?: Mood; genre?: str
           : e.wantedMore
             ? // missed it there: more than that book is a plus, as little or less a minus
               Math.max(-1, Math.min(1, (x - L) / 1.5))
-            : lowEnd(e)
+            : lowEnd(e, k)
               ? // enjoyed how little of it there was ("such a light book" about a 1/5 dark book):
                 // about as little is a plus, much more of it a minus
                 Math.max(e.strength >= 3 ? -1 : -0.5, Math.min(1, (L + 1.5 - x) / 1.5))
@@ -745,8 +745,14 @@ export function predict(t: Taste, c: Candidate, wish: { mood?: Mood; genre?: str
   return { stars, score: starsToScore(stars), confidence, closest, reasons, why, headsUp };
 }
 
-/** A remark she liked about a book with little of it: she enjoyed the low end ("so light", "an easy read") */
-const lowEnd = (e: Evidence) => e.sign > 0 && !e.wantedMore && (e.level ?? 3) <= 2;
+/**
+ * A remark she liked about a book with little of it: she enjoyed the low end ("so light", "an easy
+ * read"). Only for scales where little of it is a pleasure in itself: praise about humour or tension
+ * in a book that scored low on it is still praise for humour or tension ("the funny boldness").
+ */
+const LOW_END_OK = new Set<string>(['darkness', 'violence', 'angst', 'complexity', 'slowStart']);
+const lowEnd = (e: Evidence, k: string) =>
+  e.sign > 0 && !e.wantedMore && (e.level ?? 3) <= 2 && LOW_END_OK.has(k);
 
 // ---------- the explanation ----------
 
@@ -814,7 +820,7 @@ function scaleReason(
     return e.sign > 0
       ? e.wantedMore
         ? { value: said, text: `It ${phrase}, and you missed ${noun} in ${e.book.title} too (“${e.quote}”)` }
-        : lowEnd(e)
+        : lowEnd(e, k)
           ? { value: said, text: `It ${phrase}, unlike ${e.book.title}, which you loved for it (“${e.quote}”)` }
           : { value: said, text: `It ${phrase}, and you love ${noun} (“${e.quote}” about ${e.book.title})` }
       : { value: said, text: `It ${phrase}, which bothered you in ${e.book.title} (“${e.quote}”)` };
@@ -1014,7 +1020,8 @@ function explain(reasons: Reason[], t: Taste, c: Candidate, stars: number) {
       if (sameAsOpener && used.has(`opener:${openerBook}`)) continue;
       cited.add(r.loved.book);
       const preds = group.map((g) => g.loved!.pred);
-      const quotes = group.map((g) => `“${g.loved!.quote}”`).join(', ');
+      // (one remark can back up two things: quote it once)
+      const quotes = [...new Set(group.map((g) => g.loved!.quote))].map((q) => `“${q}”`).join(', ');
       const what =
         group.length > 1
           ? `${preds.slice(0, -1).join(', ')} and ${preds[preds.length - 1]}, ${group.length === 2 ? 'both' : 'all'} things you loved`

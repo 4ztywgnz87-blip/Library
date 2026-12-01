@@ -1,11 +1,12 @@
 import type { ReviewInsight } from './taste/vocab';
-export type Status = 'reading' | 'owned' | 'read' | 'wishlist' | 'radar';
+export type Status = 'reading' | 'owned' | 'read' | 'dnf' | 'wishlist' | 'radar';
 export type Lang = 'en' | 'nl';
 
 export const STATUSES: { id: Status; label: string; short: string }[] = [
   { id: 'reading', label: 'Currently reading', short: 'Reading' },
   { id: 'owned', label: 'To read', short: 'To read' },
   { id: 'read', label: 'Read', short: 'Read' },
+  { id: 'dnf', label: 'Did not finish', short: 'DNF' },
   { id: 'wishlist', label: 'Wishlist', short: 'Wishlist' },
   { id: 'radar', label: 'On my radar', short: 'Radar' },
 ];
