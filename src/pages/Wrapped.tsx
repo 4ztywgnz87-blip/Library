@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useBooks } from '../lib/hooks';
@@ -11,6 +12,7 @@ import { Flame } from '../components/Streak';
 import type { Book } from '../types';
 import { shareWrapCard, type WrapSummary } from '../lib/wrapCard';
 import { preloadCovers } from '../lib/coverCache';
+import { shareFiles, storyToFile } from '../lib/storyImages';
 
 const MONTH_NAMES = [
   'January',
@@ -599,7 +601,7 @@ export default function Wrapped() {
         aria-label="Next"
       />
 
-      {summary && i === slides.length - 1 && <ShareButton summary={summary} />}
+      {summary && i === slides.length - 1 && <ShareButton summary={summary} slides={slides} year={year} />}
 
       <motion.div
         className="pt-safe absolute inset-x-0 top-0 z-20 px-3"
@@ -724,15 +726,42 @@ function Persona({ p, traits }: { p: ReturnType<typeof personality>; traits: str
   );
 }
 
-function ShareButton({ summary }: { summary: WrapSummary }) {
+function ShareButton({ summary, slides, year }: { summary: WrapSummary; slides: Slide[]; year: number }) {
   const [busy, setBusy] = useState(false);
+  // every story as a picture: made first (that takes a few seconds), then shared with a second tap,
+  // because the iPhone only opens the share sheet straight after a tap
+  const [stories, setStories] = useState<'idle' | { done: number } | File[]>('idle');
   return (
     <motion.div
-      className="pb-safe absolute inset-x-0 bottom-0 z-20 flex justify-center px-8 pb-10"
+      className="pb-safe absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2.5 px-8 pb-10"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 1.8 }}
     >
+      {Array.isArray(stories) ? (
+        <button
+          onClick={() => void shareFiles(stories, `My ${year} in books`)}
+          className="rounded-full bg-[#f6d27a] px-6 py-3 text-sm font-semibold text-wine shadow-xl transition-transform active:scale-95"
+        >
+          Share all {stories.length} stories 📲
+        </button>
+      ) : (
+        <button
+          disabled={stories !== 'idle'}
+          onClick={() => setStories({ done: 0 })}
+          className="rounded-full border border-cream/50 bg-cream/15 px-6 py-3 text-sm font-semibold text-cream backdrop-blur-sm transition-transform active:scale-95 disabled:opacity-80"
+        >
+          {stories === 'idle' ? 'All stories as pictures' : `Making the pictures… ${stories.done}/${slides.length}`}
+        </button>
+      )}
+      {stories !== 'idle' && !Array.isArray(stories) && (
+        <StoryPictures
+          slides={slides}
+          year={year}
+          onProgress={(done) => setStories({ done })}
+          onDone={(files) => setStories(files.length ? files : 'idle')}
+        />
+      )}
       <button
         disabled={busy}
         onClick={async () => {
@@ -745,6 +774,60 @@ function ShareButton({ summary }: { summary: WrapSummary }) {
         {busy ? 'Making your picture…' : 'Share my year ✨'}
       </button>
     </motion.div>
+  );
+}
+
+/**
+ * Draws every story, off screen at phone size, once its animations have settled, and turns each
+ * into a story-sized picture
+ */
+function StoryPictures({
+  slides,
+  year,
+  onProgress,
+  onDone,
+}: {
+  slides: Slide[];
+  year: number;
+  onProgress: (done: number) => void;
+  onDone: (files: File[]) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let alive = true;
+    // the stories animate in (numbers counting up, covers popping in): wait until they're still
+    const t = setTimeout(async () => {
+      const files: File[] = [];
+      const nodes = [...(box.current?.children ?? [])] as HTMLElement[];
+      for (const [n, node] of nodes.entries()) {
+        if (!alive) return;
+        try {
+          files.push(await storyToFile(node, `snug-${year}-${String(n + 1).padStart(2, '0')}-${slides[n].key}.png`));
+        } catch (e) {
+          console.warn('story picture failed', slides[n].key, e);
+        }
+        onProgress(n + 1);
+      }
+      if (alive) onDone(files);
+    }, 3200);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return createPortal(
+    <div ref={box} aria-hidden className="pointer-events-none fixed top-0 left-[-20000px] text-cream">
+      {slides.map((s) => (
+        // the size of a phone screen in the shape of a story (9:16)
+        <div key={s.key} className="relative w-[390px] overflow-hidden bg-ink" style={{ height: (390 * 16) / 9 }}>
+          <div className={`absolute inset-0 isolate bg-gradient-to-br ${s.bg}`}>
+            <Sparkles />
+            {s.body}
+          </div>
+        </div>
+      ))}
+    </div>,
+    document.body,
   );
 }
 
